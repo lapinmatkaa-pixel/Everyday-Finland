@@ -1,0 +1,29 @@
+{
+  "name": "Lumo — Flashcard & Aralıklı Tekrar",
+  "short_name": "Lumo",
+  "description": "Sıfır bağımlılıklı, çevrimdışı çalışan flashcard ve aralıklı tekrar uygulaması. Fince öğren, Türkçe tekrar et.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f4f0e7",
+  "theme_color": "#1b2824",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
