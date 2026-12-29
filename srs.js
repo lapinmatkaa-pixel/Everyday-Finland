@@ -64,26 +64,39 @@ export function scheduleReview(srs, rating, now = Date.now()) {
 
   const prev = normalizeSRS(srs, now);
   const prevInterval = prev.intervalDays;
+  const prevEase = prev.ease;
+  const easyEase = round2(Math.min(MAX_EASE, prevEase + 0.15));
   let { ease, reps, lapses, intervalDays } = prev;
+
+  // Olası aralıklar: her zaman again < hard < good < easy sırasını korumak için önce hesaplanır.
+  const againInterval = clamp(10 / (24 * 60), 1 / 144, MAX_INTERVAL_DAYS); // 10 dakika
+  const hardBase = prevInterval < 1 ? 0.5 : Math.max(prevInterval + 1, Math.round(prevInterval * 1.2));
+  const goodBase = prevInterval < 1 ? 1 : prevInterval < 2 ? 3 : Math.round(prevInterval * prevEase);
+  const easyBase =
+    prevInterval < 1 ? 4 : Math.max(prevInterval + 2, Math.round(prevInterval * easyEase * 1.3));
+
+  const hardInterval = clamp(Math.min(hardBase, MAX_INTERVAL_DAYS - 2), Math.max(againInterval + 1 / 144, 0.5), MAX_INTERVAL_DAYS - 2);
+  const goodMin = hardInterval < 1 ? 1 : hardInterval + 1;
+  const goodInterval = clamp(Math.max(goodBase, goodMin), goodMin, MAX_INTERVAL_DAYS - 1);
+  const easyMin = goodInterval + 1;
+  const easyInterval = clamp(Math.max(easyBase, easyMin), easyMin, MAX_INTERVAL_DAYS);
 
   if (rating === 'again') {
     ease = round2(Math.max(MIN_EASE, ease - 0.2));
     reps = 0;
     lapses += 1;
-    intervalDays = 10 / (24 * 60); // 10 dakika
+    intervalDays = againInterval;
   } else if (rating === 'hard') {
     ease = round2(Math.max(MIN_EASE, ease - 0.15));
     reps += 1;
-    intervalDays = prevInterval < 1 ? 0.5 : Math.max(prevInterval + 1, Math.round(prevInterval * 1.2));
+    intervalDays = hardInterval;
   } else if (rating === 'good') {
     reps += 1;
-    if (prevInterval < 1) intervalDays = 1;
-    else if (prevInterval < 2) intervalDays = 3;
-    else intervalDays = Math.round(prevInterval * ease);
+    intervalDays = goodInterval;
   } else {
-    ease = round2(Math.min(MAX_EASE, ease + 0.15));
+    ease = easyEase;
     reps += 1;
-    intervalDays = prevInterval < 1 ? 4 : Math.max(prevInterval + 2, Math.round(prevInterval * ease * 1.3));
+    intervalDays = easyInterval;
   }
 
   intervalDays = clamp(intervalDays, 1 / 144, MAX_INTERVAL_DAYS);

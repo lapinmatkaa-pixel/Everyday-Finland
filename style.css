@@ -537,7 +537,7 @@ kbd {
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.25s ease;
 }
 .deck-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--line-strong); }
-.deck-menu { position: absolute; top: 13px; right: 13px; z-index: 6; }
+.deck-card .deck-menu { position: absolute; top: 10px; right: 10px; margin: 0; z-index: 6; }
 .menu { position: relative; }
 .menu-trigger {
   display: grid;
@@ -916,6 +916,23 @@ kbd {
   border-color: rgba(255, 255, 255, 0.09);
 }
 .face-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.65rem; font-weight: 750; letter-spacing: 0.17em; text-transform: uppercase; flex: none; }
+.face-meta-tools { display: inline-flex; align-items: center; gap: 10px; }
+.speak-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--paper-line);
+  background: var(--paper-soft);
+  color: var(--paper-ink);
+  letter-spacing: 0;
+  transition: background-color 0.18s ease, transform 0.15s ease, color 0.18s ease;
+}
+.speak-btn:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.speak-btn:active { transform: scale(0.93); }
+.speak-btn .icon { width: 18px; height: 18px; }
 .flash-face--front .face-meta { color: #8a756a; }
 .flash-face--back .face-meta { color: rgba(251, 245, 232, 0.62); }
 .face-meta-mark { width: 26px; height: 4px; border-radius: 99px; background: currentColor; opacity: 0.55; }
@@ -938,6 +955,7 @@ kbd {
 .face-hint-label { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; font-size: 0.66rem; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; color: #9a5b34; vertical-align: 1px; }
 .face-hint-label .icon { width: 12px; height: 12px; }
 .face-hint p { display: inline; }
+.face-hint--back { margin-top: 12px; margin-bottom: 0; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); color: rgba(251, 245, 232, 0.86); }
 .face-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; font-size: 0.75rem; font-weight: 550; opacity: 0.72; }
 .face-foot .icon { width: 14px; height: 14px; }
 .flash-face--front .face-foot kbd { background: rgba(31, 42, 37, 0.08); color: #4c5650; border-color: rgba(31, 42, 37, 0.1); }
@@ -1228,9 +1246,9 @@ kbd {
   .view-head--row { flex-direction: column; align-items: flex-start; gap: 16px; }
   .view-head--row .btn { width: 100%; }
   .page-title { font-size: 2.1rem; }
-  .filter-bar { gap: 8px; }
-  .select-field { flex: 1 1 140px; }
-  .select-field select { width: 100%; max-width: none; }
+  .filter-bar { gap: 8px; flex-direction: column; align-items: stretch; }
+  .select-field { flex: 1 1 auto; width: 100%; }
+  .select-field select { width: 100%; max-width: none; padding: 0 32px 0 34px; }
   .filter-count { flex: 1 0 100%; margin-left: 0; order: 5; padding-top: 2px; }
   .card-row { padding: 15px 12px 15px 16px; gap: 4px; border-radius: 16px; }
   .card-row::before { top: 15px; bottom: 15px; }
@@ -1268,7 +1286,7 @@ kbd {
   .kbd-tip { display: none; }
   /* Arka yüz açıldığında kart ve boşluklar kompaktlaşır; 4 SRS butonu tek ekrana sığar. */
   .study-stage.is-flipped { gap: 10px; padding-top: 12px; }
-  .study-stage.is-flipped .flashcard { height: clamp(176px, 26vh, 226px); }
+  .study-stage.is-flipped .flashcard { height: clamp(196px, 30vh, 256px); }
   .study-stage.is-flipped .flash-face { padding: 13px 16px 11px; }
   .study-stage.is-flipped .face-content { padding: 4px 0; }
   .study-stage.is-flipped .face-text--back { font-size: clamp(1.2rem, 5.2vw, 1.65rem); }
@@ -1302,7 +1320,7 @@ kbd {
   .rate-btn { min-height: 76px; }
   .rate-desc { display: none; }
   .session-title { font-size: 1.08rem; }
-  .study-stage.is-flipped .flashcard { height: clamp(164px, 24vh, 200px); }
+  .study-stage.is-flipped .flashcard { height: clamp(182px, 27vh, 224px); }
   .study-stage.is-flipped .rate-btn { min-height: 56px; }
 }
 

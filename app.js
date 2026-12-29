@@ -119,6 +119,35 @@ function isTypingTarget(target) {
   return target instanceof HTMLElement && Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
 }
 
+/** İpucunu "Fince örnek cümle — Türkçe çeviri" biçiminden iki parçaya ayırır. */
+function splitHint(hint) {
+  const raw = String(hint ?? '');
+  const sep = raw.indexOf('—');
+  if (sep === -1) return { front: raw.trim(), translation: '' };
+  return { front: raw.slice(0, sep).trim(), translation: raw.slice(sep + 1).trim() };
+}
+
+/** Fince metni tarayıcının yerleşik Web Speech API'siyle okur. */
+function speakFinnish(text) {
+  const clean = String(text ?? '').trim();
+  if (!clean) return;
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    showToast(T('study.ttsUnsupported'), 'info');
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = 'fi-FI';
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const fiVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('fi'));
+    if (fiVoice) utterance.voice = fiVoice;
+    window.speechSynthesis.speak(utterance);
+  } catch (error) {
+    showToast(T('study.ttsUnsupported'), 'info');
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Kabuk (sidebar + topbar + mobil gezinme)                            */
 /* ------------------------------------------------------------------ */
@@ -1405,6 +1434,10 @@ function renderStudy() {
     ? ''
     : `<div class="study-context"><span class="deck-tag" style="--deck-color:${colorValue(cardDeck?.color)}"><span class="deck-tag-dot"></span>${esc(cardDeck ? cardDeck.name : T('common.unknownDeck'))}</span></div>`;
 
+  const hint = splitHint(card.hint);
+  const frontHint = hint.front;
+  const backTranslation = hint.translation;
+
   return `
     <div class="session">
       <div class="session-shell">
@@ -1416,11 +1449,18 @@ function renderStudy() {
               aria-label="${esc(T('study.flipAria'))}">
               <div class="flashcard-inner">
                 <section class="flash-face flash-face--front" aria-hidden="false">
-                  <div class="face-meta"><span>${esc(T('cards.front'))}</span><span class="face-meta-mark"></span></div>
+                  <div class="face-meta">
+                    <span>${esc(T('cards.front'))}</span>
+                    <span class="face-meta-tools">
+                      <button type="button" class="speak-btn" data-action="speak" data-text="${esc(card.front)}"
+                        aria-label="${esc(T('study.speak'))}" title="${esc(T('study.speak'))}">${icon('volume')}</button>
+                      <span class="face-meta-mark"></span>
+                    </span>
+                  </div>
                   <div class="face-content"><p class="face-text face-text--front">${esc(card.front)}</p></div>
                   ${
-                    card.hint
-                      ? `<div class="face-hint"><span class="face-hint-label">${icon('sparkle')}${esc(T('study.hintLabel'))}</span><p>${esc(card.hint)}</p></div>`
+                    frontHint
+                      ? `<div class="face-hint"><span class="face-hint-label">${icon('sparkle')}${esc(T('study.hintLabel'))}</span><p>${esc(frontHint)}</p></div>`
                       : ''
                   }
                   <div class="face-foot">
@@ -1430,7 +1470,10 @@ function renderStudy() {
                 </section>
                 <section class="flash-face flash-face--back" aria-hidden="true">
                   <div class="face-meta"><span>${esc(T('cards.back'))}</span><span class="face-meta-mark"></span></div>
-                  <div class="face-content"><p class="face-text face-text--back">${esc(card.back)}</p></div>
+                  <div class="face-content">
+                    <p class="face-text face-text--back">${esc(card.back)}</p>
+                    ${backTranslation ? `<div class="face-hint face-hint--back"><p>— ${esc(backTranslation)}</p></div>` : ''}
+                  </div>
                   <div class="face-foot">${icon('rotate')}<span>${esc(T('study.flipHintBack'))}</span></div>
                 </section>
               </div>
@@ -1947,6 +1990,9 @@ function handleAction(action, el) {
     case 'flip':
       flipCard();
       break;
+    case 'speak':
+      speakFinnish(el.dataset.text);
+      break;
     case 'rate':
       handleRate(el.dataset.rating);
       break;
@@ -2062,7 +2108,9 @@ document.addEventListener('keydown', (event) => {
   const active = document.activeElement;
   const onFlashcard = Boolean(active && active.id === 'flashcard');
   const onNeutral = !active || active === document.body || active === document.documentElement;
-  const onFlipControl = Boolean(active && active.closest && active.closest('[data-action="flip"]'));
+  const onFlipControl = Boolean(
+    active && active.closest && active.closest('[data-action="flip"]') && !active.closest('[data-action="speak"]'),
+  );
 
   if (event.code === 'Space' || event.key === ' ') {
     // Form alanı yoktur; ancak odak başka bir düğmedeyse (kapat, puanla vb.) tarayıcının

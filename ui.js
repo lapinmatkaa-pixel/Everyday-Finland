@@ -27,6 +27,7 @@ const PATHS = {
   bolt: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.7" r="1" fill="currentColor" stroke="none"/>',
+  volume: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>',
   logo: '<rect x="3.5" y="8" width="15" height="19" rx="4" transform="rotate(-9 11 17.5)" fill="#fff" opacity=".55"/><rect x="11" y="4" width="17" height="21" rx="4.5" fill="#fff"/><path d="M16 11.5h7M16 15.5h4.5" stroke="#1d2925" stroke-width="2.2" stroke-linecap="round"/>',
 };
 
