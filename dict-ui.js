@@ -52,6 +52,43 @@ function getHeadwordMap() {
   return headwordMapPromise;
 }
 
+function highlightMatch(text, query) {
+  const source = String(text ?? '');
+  const q = String(query ?? '').trim().toLowerCase();
+  if (!q) return escapeHTML(source);
+  const classes = {
+    a: '[aäåAÄÅ]',
+    ä: '[aäåAÄÅ]',
+    å: '[aäåAÄÅ]',
+    o: '[oöOÖ]',
+    ö: '[oöOÖ]',
+  };
+  let pattern = '';
+  for (const ch of q) {
+    pattern += classes[ch] || ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+  let re;
+  try {
+    re = new RegExp(pattern, 'gi');
+  } catch {
+    return escapeHTML(source);
+  }
+  let out = '';
+  let last = 0;
+  let m;
+  while ((m = re.exec(source))) {
+    if (!m[0].length) {
+      re.lastIndex += 1;
+      continue;
+    }
+    out += escapeHTML(source.slice(last, m.index));
+    out += `<mark class="dict-mark">${escapeHTML(m[0])}</mark>`;
+    last = m.index + m[0].length;
+  }
+  out += escapeHTML(source.slice(last));
+  return out;
+}
+
 function renderLinkedText(text, currentEntry, headwordMap) {
   const source = String(text ?? '');
   if (!source) return '';
@@ -190,6 +227,7 @@ function initDictUI() {
       #dictOverlay .dict-xref { background: transparent; border: none; padding: 0; margin: 0; color: var(--accent, #c1452b); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; display: inline; }
       #dictOverlay .dict-note-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--ink-soft, #47554f); }
       #dictOverlay .dict-note-area { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; font: inherit; font-size: 14px; resize: vertical; }
+      #dictOverlay mark.dict-mark { background: #ffd75e; color: #1a1a1a; padding: 0 2px; border-radius: 3px; font-weight: inherit; }
     </style>
     <div class="dict-card" style="width:100%;max-width:560px;border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -294,8 +332,8 @@ function initDictUI() {
           (item) => `
           <button type="button" class="dict-item" data-id="${escapeHTML(item.id)}" data-letter="${escapeHTML(item.l)}"
             style="text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;">
-            <div style="font-weight:700;">${escapeHTML(item.h)}</div>
-            <div class="dict-item-sub" style="font-size:13px;">${escapeHTML(item.en || '')}</div>
+            <div style="font-weight:700;">${highlightMatch(item.h, q)}</div>
+            <div class="dict-item-sub" style="font-size:13px;">${highlightMatch(item.en || '', q)}</div>
           </button>`
         )
         .join('');

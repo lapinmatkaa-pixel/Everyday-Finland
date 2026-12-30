@@ -37,24 +37,59 @@ export async function loadSearchIndex() {
   return indexCache.promise;
 }
 
+export function normalizeText(str) {
+  return String(str ?? '')
+    .toLowerCase()
+    .replace(/ä/g, 'a')
+    .replace(/ö/g, 'o')
+    .replace(/å/g, 'a');
+}
+
 export async function searchDictionary(query, limit = 30) {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
+  const raw = String(query ?? '').trim().toLowerCase();
+  const q = normalizeText(raw);
+  if (!q && !raw) return [];
   const index = await loadSearchIndex();
   const startsWith = [];
   const contains = [];
+  const english = [];
+  const seen = new Set();
+
+  const add = (list, item) => {
+    if (seen.has(item.id)) return;
+    seen.add(item.id);
+    list.push(item);
+  };
 
   for (const item of index) {
-    const h = item.h.toLowerCase();
-    const en = (item.en || '').toLowerCase();
-    if (h.startsWith(q)) {
-      startsWith.push(item);
-    } else if (h.includes(q) || en.includes(q)) {
-      contains.push(item);
+    const h = String(item.h || '').toLowerCase();
+    const nh = normalizeText(h);
+    const en = String(item.en || '').toLowerCase();
+    const nen = normalizeText(en);
+    if (h.startsWith(raw) || (q && nh.startsWith(q))) {
+      add(startsWith, item);
+    } else if (h.includes(raw) || (q && nh.includes(q))) {
+      add(contains, item);
+    } else if (en.includes(raw) || (q && nen.includes(q))) {
+      add(english, item);
     }
-    if (startsWith.length >= limit) break;
   }
-  return [...startsWith, ...contains].slice(0, limit);
+
+  // Gövde toleransı: sorgu 4+ karakter ise ve sonuç azsa son 1-2 karakteri esnet.
+  const total = startsWith.length + contains.length + english.length;
+  if (q.length >= 4 && total < limit) {
+    const stems = [q.slice(0, -1), q.slice(0, -2)].filter((s) => s.length >= 3);
+    if (stems.length) {
+      for (const item of index) {
+        if (seen.size >= limit * 2) break;
+        if (seen.has(item.id)) continue;
+        const nh = normalizeText(item.h || '');
+        if (stems.some((s) => nh.includes(s))) add(contains, item);
+      }
+    }
+  }
+
+  return [...startsWith, ...contains, ...english].slice(0, limit);
 }
 
 export async function getEntry(id, letter) {
