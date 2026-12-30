@@ -890,6 +890,9 @@ kbd {
   inset: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   padding: clamp(22px, 4.2vw, 40px) clamp(22px, 4.6vw, 46px) clamp(18px, 3vw, 26px);
   border-radius: 28px;
   overflow-y: auto;
@@ -907,6 +910,11 @@ kbd {
 .flash-face--front::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8); pointer-events: none; }
 .flash-face--back {
   transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   background-color: var(--card-dark);
   background-image:
     radial-gradient(360px 240px at 92% 8%, rgba(255, 138, 108, 0.24), transparent 68%),
@@ -915,7 +923,7 @@ kbd {
   color: var(--card-dark-ink);
   border-color: rgba(255, 255, 255, 0.09);
 }
-.face-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.65rem; font-weight: 750; letter-spacing: 0.17em; text-transform: uppercase; flex: none; }
+.face-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; font-size: 0.65rem; font-weight: 750; letter-spacing: 0.17em; text-transform: uppercase; flex: none; }
 .face-meta-tools { display: inline-flex; align-items: center; gap: 10px; }
 .speak-btn {
   display: inline-grid;
@@ -936,12 +944,13 @@ kbd {
 .flash-face--front .face-meta { color: #8a756a; }
 .flash-face--back .face-meta { color: rgba(251, 245, 232, 0.62); }
 .face-meta-mark { width: 26px; height: 4px; border-radius: 99px; background: currentColor; opacity: 0.55; }
-.face-content { flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px 0; min-height: 0; }
-.face-text { text-align: center; overflow-wrap: anywhere; white-space: pre-line; text-wrap: balance; }
+.face-content { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 14px 0; min-height: 0; }
+.face-text { width: 100%; text-align: center; overflow-wrap: anywhere; white-space: pre-line; text-wrap: balance; }
 .face-text--front { font-family: var(--font-display); font-size: clamp(1.75rem, 4.3vw, 3.05rem); font-weight: 700; line-height: 1.13; letter-spacing: -0.025em; }
 .face-text--back { font-family: var(--font-display); font-size: clamp(1.45rem, 3.4vw, 2.4rem); font-weight: 600; line-height: 1.24; letter-spacing: -0.015em; }
 .face-hint {
   flex: none;
+  width: 100%;
   margin-bottom: 14px;
   padding: 11px 14px;
   border-radius: 14px;
@@ -956,7 +965,7 @@ kbd {
 .face-hint-label .icon { width: 12px; height: 12px; }
 .face-hint p { display: inline; }
 .face-hint--back { margin-top: 12px; margin-bottom: 0; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.14); color: rgba(251, 245, 232, 0.86); }
-.face-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; font-size: 0.75rem; font-weight: 550; opacity: 0.72; }
+.face-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; width: 100%; font-size: 0.75rem; font-weight: 550; opacity: 0.72; }
 .face-foot .icon { width: 14px; height: 14px; }
 .flash-face--front .face-foot kbd { background: rgba(31, 42, 37, 0.08); color: #4c5650; border-color: rgba(31, 42, 37, 0.1); }
 .flash-face--back .face-foot kbd { background: rgba(255, 255, 255, 0.12); color: inherit; border-color: rgba(255, 255, 255, 0.14); box-shadow: none; }

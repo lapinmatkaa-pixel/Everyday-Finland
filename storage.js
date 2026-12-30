@@ -48,6 +48,7 @@ const isoOr = (value, fallback) => {
 };
 
 export const BULK_MAX_CARDS = 1000;
+const SAMPLE_DECK_NAME = 'Günlük Fince (Arkipäivän suomea)';
 
 /**
  * Toplu kart metnini ayrıştırır: her satır “Fince ifade ; Türkçe karşılık ; ipucu (isteğe bağlı)”.
@@ -83,7 +84,7 @@ function buildSampleDeck(now) {
   const stamp = new Date(now).toISOString();
   const deck = {
     id: deckId,
-    name: 'Günlük Fince (Arkipäivän suomea)',
+    name: SAMPLE_DECK_NAME,
     description: 'Günlük hayatta sık geçen Fince kelimeler; örnek cümleler ve Türkçe karşılıklarıyla.',
     color: 'sea',
     createdAt: stamp,
@@ -142,7 +143,37 @@ function buildSampleDeck(now) {
 /** İlk açılışta yüklenen örnek deste. */
 export function createInitialState({ now = Date.now(), theme = 'light', language = 'tr' } = {}) {
   const { deck, cards } = buildSampleDeck(now);
-  return { version: SCHEMA_VERSION, settings: { language, theme }, decks: [deck], cards };
+  return {
+    version: SCHEMA_VERSION,
+    settings: { language, theme, sampleSeeded: true },
+    decks: [deck],
+    cards,
+  };
+}
+
+/**
+ * Örnek deste kayıtlıysa ama kartları boş/bozuk kaldıysa (eski şema ya da eksik kartlar)
+ * 8 Fince → Türkçe örnek kartı yeniden yükler. Daha önce onarılmış kayıtlara dokunmaz.
+ */
+function repairSampleDeck(state, now) {
+  if (state.settings.sampleSeeded) return state;
+  const existing = state.decks.find((d) => d.name === SAMPLE_DECK_NAME);
+  if (existing && state.cards.some((c) => c.deckId === existing.id)) {
+    state.settings.sampleSeeded = true;
+    return state;
+  }
+  const { deck: sampleDeck, cards: sampleCards } = buildSampleDeck(now);
+  if (existing) {
+    state.cards = [
+      ...state.cards,
+      ...sampleCards.map((c) => ({ ...c, deckId: existing.id })),
+    ];
+  } else if (state.decks.length === 0 && state.cards.length === 0) {
+    state.decks = [sampleDeck];
+    state.cards = sampleCards;
+  }
+  state.settings.sampleSeeded = true;
+  return state;
 }
 
 // Eski sürümün İngilizce örnek destesi: dokunulmamışsa yeni Fince örnek desteyle değiştirilir.
@@ -193,6 +224,7 @@ export function loadState({ now = Date.now(), theme = 'light', language = 'tr' }
     settings: {
       language: ['tr', 'fi', 'en'].includes(settings.language) ? settings.language : language,
       theme: settings.theme === 'dark' || settings.theme === 'light' ? settings.theme : theme,
+      sampleSeeded: settings.sampleSeeded === true,
     },
     decks: [],
     cards: [],
@@ -221,13 +253,19 @@ export function loadState({ now = Date.now(), theme = 'light', language = 'tr' }
     if (!rawCard || typeof rawCard !== 'object') continue;
     const front = str(rawCard.front, LIMITS.front);
     const back = str(rawCard.back, LIMITS.back);
-    if (!front || !back || !deckIds.has(rawCard.deckId)) continue;
+    if (!front || !back) continue;
+    // Eski şemada deckId eksikse tek deste varsa karta onu bağla; yoksa kartı atla.
+    let cardDeckId = rawCard.deckId;
+    if (!deckIds.has(cardDeckId)) {
+      if (state.decks.length === 1) cardDeckId = state.decks[0].id;
+      else continue;
+    }
     let id = typeof rawCard.id === 'string' && rawCard.id ? rawCard.id : uid('card');
     if (cardIds.has(id)) id = uid('card');
     cardIds.add(id);
     state.cards.push({
       id,
-      deckId: rawCard.deckId,
+      deckId: cardDeckId,
       front,
       back,
       hint: str(rawCard.hint, LIMITS.hint),
@@ -237,7 +275,8 @@ export function loadState({ now = Date.now(), theme = 'light', language = 'tr' }
     });
   }
 
-  return migrateLegacySeed(state, now);
+  migrateLegacySeed(state, now);
+  return repairSampleDeck(state, now);
 }
 
 /** Durumu localStorage'a yazar. Depolama kullanılamıyorsa false döner (uygulama bellekte çalışmaya devam eder). */

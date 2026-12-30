@@ -1,6 +1,6 @@
 // Lumo service worker — uygulama kabuğunu önbelleğe alır ve çevrimdışı çalışmayı sağlar.
 // Strateji: ağ öncelikli, hata durumunda önbellek. Çevrimiçiyken güncellemeler hemen görülür.
-const CACHE_NAME = 'lumo-shell-v2';
+const CACHE_NAME = 'lumo-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',
