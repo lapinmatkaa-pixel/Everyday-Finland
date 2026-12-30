@@ -1,6 +1,26 @@
 const indexCache = { data: null, promise: null };
 const letterCache = new Map();
 
+// Arka planda sırayla ön yüklenecek harf dosyaları (kullanım sıklığına göre).
+const PREFETCH_LETTERS = [
+  'p', 'k', 's', 't', 'h', 'm', 'r', 'v', 'l', 'n', 'j', 'o',
+  'a', 'i', 'e', 'u', 'y', 'ä', 'b', 'f', 'd', 'ö', 'g',
+];
+const PREFETCH_GAP_MS = 250;
+let prefetchStarted = false;
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function scheduleIdle(task, timeout = 2000) {
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(() => task(), { timeout });
+  } else {
+    setTimeout(task, 1500);
+  }
+}
+
 export async function loadSearchIndex() {
   if (indexCache.data) return indexCache.data;
   if (!indexCache.promise) {
@@ -48,4 +68,45 @@ export async function getEntry(id, letter) {
     letterCache.set(key, map);
   }
   return letterCache.get(key).get(id) || null;
+}
+
+async function prefetchLetter(letter) {
+  const key = letter.toLowerCase();
+  if (letterCache.has(key)) return;
+  const url = `./data/${encodeURIComponent(key)}.json`;
+  try {
+    const res = await fetch(url, { priority: 'low' });
+    if (!res.ok) return;
+    const list = await res.json();
+    if (!letterCache.has(key)) {
+      letterCache.set(key, new Map(list.map((entry) => [entry.id, entry])));
+    }
+  } catch {
+    // Ağ yoksa veya istek iptal edilirse sessizce devam et.
+  }
+}
+
+export function prefetchDictionaryFiles() {
+  if (prefetchStarted) return;
+  prefetchStarted = true;
+  scheduleIdle(async () => {
+    try {
+      await loadSearchIndex();
+    } catch {
+      // Dizin yüklenemezse harf dosyalarını yine de denemeye devam et.
+    }
+    for (const letter of PREFETCH_LETTERS) {
+      await delay(PREFETCH_GAP_MS);
+      await new Promise((resolve) => {
+        scheduleIdle(async () => {
+          await prefetchLetter(letter);
+          resolve();
+        });
+      });
+    }
+  }, 1500);
+}
+
+if (typeof window !== 'undefined') {
+  prefetchDictionaryFiles();
 }

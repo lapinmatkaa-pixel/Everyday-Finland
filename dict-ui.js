@@ -1,8 +1,83 @@
-import { searchDictionary, getEntry } from './dict.js';
+import { searchDictionary, getEntry, loadSearchIndex } from './dict.js';
 import { STORAGE_KEY, uid, LIMITS } from './storage.js';
 import { escapeHTML, showToast } from './ui.js';
 
 const DECK_NAME = 'Oikeeta suomee';
+const NOTES_KEY = 'lumo.dict.notes.v1';
+
+function readNotes() {
+  try {
+    const raw = localStorage.getItem(NOTES_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function getNote(id) {
+  const notes = readNotes();
+  return typeof notes[id] === 'string' ? notes[id] : '';
+}
+
+export function saveNote(id, text) {
+  const notes = readNotes();
+  const value = String(text ?? '').trim();
+  if (value) notes[id] = value;
+  else delete notes[id];
+  try {
+    localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+    return true;
+  } catch (err) {
+    showToast('Not kaydedilemedi: ' + err.message, 'error');
+    return false;
+  }
+}
+
+let headwordMapPromise = null;
+
+function getHeadwordMap() {
+  if (!headwordMapPromise) {
+    headwordMapPromise = loadSearchIndex()
+      .then((index) => {
+        const map = new Map();
+        for (const item of index) {
+          const key = String(item.h || '').trim().toLowerCase();
+          if (key && !map.has(key)) map.set(key, item);
+        }
+        return map;
+      })
+      .catch(() => new Map());
+  }
+  return headwordMapPromise;
+}
+
+function renderLinkedText(text, currentEntry, headwordMap) {
+  const source = String(text ?? '');
+  if (!source) return '';
+  const parts = source.split(/(\p{L}+)/u);
+  let out = '';
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i];
+    if (!part) continue;
+    if (i % 2 === 0) {
+      out += escapeHTML(part);
+      continue;
+    }
+    const lower = part.toLowerCase();
+    const hit = part.length >= 4 ? headwordMap.get(lower) : null;
+    const isSelf =
+      hit &&
+      (hit.id === currentEntry.id ||
+        lower === String(currentEntry.headword || '').trim().toLowerCase());
+    if (hit && !isSelf) {
+      out += `<button type="button" class="dict-xref" data-id="${escapeHTML(hit.id)}" data-letter="${escapeHTML(hit.l)}">${escapeHTML(part)}</button>`;
+    } else {
+      out += escapeHTML(part);
+    }
+  }
+  return out;
+}
 
 function addCardToStorage(entry) {
   try {
@@ -112,6 +187,9 @@ function initDictUI() {
       #dictOverlay .dict-back { color: var(--accent, #c1452b); }
       #dictOverlay .dict-en { color: var(--ink-soft, #47554f); }
       #dictOverlay .dict-empty { color: var(--ink-soft, #47554f); }
+      #dictOverlay .dict-xref { background: transparent; border: none; padding: 0; margin: 0; color: var(--accent, #c1452b); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; display: inline; }
+      #dictOverlay .dict-note-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--ink-soft, #47554f); }
+      #dictOverlay .dict-note-area { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; font: inherit; font-size: 14px; resize: vertical; }
     </style>
     <div class="dict-card" style="width:100%;max-width:560px;border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -143,6 +221,60 @@ function initDictUI() {
     if (e.target === overlay) close();
   });
 
+  const showEntry = async (id, letter) => {
+    const entry = await getEntry(id, letter);
+    if (!entry) return;
+    const headwordMap = await getHeadwordMap();
+    const s0 = entry.senses?.[0] || {};
+    const examples = (s0.examples || [])
+      .map((ex) => `<li style="margin:4px 0;">${renderLinkedText(ex, entry, headwordMap)}</li>`)
+      .join('');
+    const tags = (entry.tags || [])
+      .map((t) => `<span class="dict-tag" style="font-size:11px;padding:2px 6px;border-radius:6px;">${escapeHTML(t)}</span>`)
+      .join(' ');
+
+    resultsEl.innerHTML = `
+      <div class="dict-detail" style="padding:12px;border-radius:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <h3 style="margin:0;font-size:18px;">${escapeHTML(entry.headword)}</h3>
+            <div style="margin-top:4px;">${tags}</div>
+          </div>
+          <button id="dictAddDeckBtn" type="button" style="padding:8px 12px;border-radius:8px;border:none;background:var(--btn-accent-bg, #c84a2f);color:var(--btn-accent-ink, #fff8f4);font-weight:600;cursor:pointer;">+ Desteğe Ekle</button>
+        </div>
+        <p style="margin:10px 0 6px;">${renderLinkedText(s0.fi_explanation || '', entry, headwordMap)}</p>
+        ${s0.en_translation ? `<div class="dict-en" style="font-size:13px;margin-bottom:8px;"><strong>EN:</strong> ${escapeHTML(s0.en_translation)}</div>` : ''}
+        <div style="margin:10px 0 8px;">
+          <label id="dictNoteLabel" class="dict-note-label" for="dictNoteInput">Kişisel Türkçe Notum</label>
+          <textarea id="dictNoteInput" class="dict-input dict-note-area" rows="2" placeholder="Kendi Türkçe karşılığını veya notunu yaz...">${escapeHTML(getNote(entry.id))}</textarea>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <button id="dictSaveNoteBtn" type="button" style="padding:8px 12px;border-radius:8px;border:none;background:var(--btn-accent-bg, #c84a2f);color:var(--btn-accent-ink, #fff8f4);font-weight:600;cursor:pointer;">Notu Kaydet</button>
+            <span id="dictNoteStatus" class="dict-en" style="font-size:12px;"></span>
+          </div>
+        </div>
+        ${examples ? `<ul style="margin:6px 0 0 18px;padding:0;font-size:13px;">${examples}</ul>` : ''}
+        <button id="dictBackBtn" type="button" class="dict-back" style="margin-top:12px;border:none;background:transparent;cursor:pointer;padding:0;font-weight:600;">← Sonuçlara dön</button>
+      </div>
+    `;
+
+    resultsEl.querySelector('#dictAddDeckBtn').addEventListener('click', () => addCardToStorage(entry));
+    resultsEl.querySelector('#dictBackBtn').addEventListener('click', () => {
+      input.dispatchEvent(new Event('input'));
+    });
+
+    const noteInput = resultsEl.querySelector('#dictNoteInput');
+    const saveNoteBtn = resultsEl.querySelector('#dictSaveNoteBtn');
+    const noteStatus = resultsEl.querySelector('#dictNoteStatus');
+    if (noteInput && saveNoteBtn) {
+      saveNoteBtn.addEventListener('click', () => {
+        if (saveNote(entry.id, noteInput.value)) {
+          showToast('Not kaydedildi.', 'success');
+          if (noteStatus) noteStatus.textContent = 'Kaydedildi ✓';
+        }
+      });
+    }
+  };
+
   let timer = null;
   input.addEventListener('input', () => {
     clearTimeout(timer);
@@ -170,35 +302,10 @@ function initDictUI() {
     }, 120);
   });
 
-  resultsEl.addEventListener('click', async (e) => {
+  resultsEl.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-id]');
     if (!btn) return;
-    const entry = await getEntry(btn.dataset.id, btn.dataset.letter);
-    if (!entry) return;
-    const s0 = entry.senses?.[0] || {};
-    const examples = (s0.examples || []).map((ex) => `<li style="margin:4px 0;">${escapeHTML(ex)}</li>`).join('');
-    const tags = (entry.tags || []).map((t) => `<span class="dict-tag" style="font-size:11px;padding:2px 6px;border-radius:6px;">${escapeHTML(t)}</span>`).join(' ');
-
-    resultsEl.innerHTML = `
-      <div class="dict-detail" style="padding:12px;border-radius:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-          <div>
-            <h3 style="margin:0;font-size:18px;">${escapeHTML(entry.headword)}</h3>
-            <div style="margin-top:4px;">${tags}</div>
-          </div>
-          <button id="dictAddDeckBtn" type="button" style="padding:8px 12px;border-radius:8px;border:none;background:var(--btn-accent-bg, #c84a2f);color:var(--btn-accent-ink, #fff8f4);font-weight:600;cursor:pointer;">+ Desteğe Ekle</button>
-        </div>
-        <p style="margin:10px 0 6px;">${escapeHTML(s0.fi_explanation || '')}</p>
-        ${s0.en_translation ? `<div class="dict-en" style="font-size:13px;margin-bottom:8px;"><strong>EN:</strong> ${escapeHTML(s0.en_translation)}</div>` : ''}
-        ${examples ? `<ul style="margin:6px 0 0 18px;padding:0;font-size:13px;">${examples}</ul>` : ''}
-        <button id="dictBackBtn" type="button" class="dict-back" style="margin-top:12px;border:none;background:transparent;cursor:pointer;padding:0;font-weight:600;">← Sonuçlara dön</button>
-      </div>
-    `;
-
-    resultsEl.querySelector('#dictAddDeckBtn').addEventListener('click', () => addCardToStorage(entry));
-    resultsEl.querySelector('#dictBackBtn').addEventListener('click', () => {
-      input.dispatchEvent(new Event('input'));
-    });
+    showEntry(btn.dataset.id, btn.dataset.letter);
   });
 }
 
