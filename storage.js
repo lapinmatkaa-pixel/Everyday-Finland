@@ -156,8 +156,19 @@ export function createInitialState({ now = Date.now(), theme = 'light', language
  * 8 Fince → Türkçe örnek kartı yeniden yükler. Daha önce onarılmış kayıtlara dokunmaz.
  */
 function repairSampleDeck(state, now) {
-  if (state.settings.sampleSeeded) return state;
   const existing = state.decks.find((d) => d.name === SAMPLE_DECK_NAME);
+  const onlySampleDeck = state.decks.length === 1 && existing;
+
+  // Kök neden onarımı: örnek deste duruyor ama kayıtlı kart dizisi boşsa (0/0 görünümü)
+  // örnek kartları aynı deste kimliğiyle yeniden yükle.
+  if (onlySampleDeck && state.cards.length === 0) {
+    const { cards: reseedCards } = buildSampleDeck(now);
+    state.cards = reseedCards.map((c) => ({ ...c, deckId: existing.id }));
+    state.settings.sampleSeeded = true;
+    return state;
+  }
+
+  if (state.settings.sampleSeeded) return state;
   if (existing && state.cards.some((c) => c.deckId === existing.id)) {
     state.settings.sampleSeeded = true;
     return state;

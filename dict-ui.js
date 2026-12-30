@@ -121,8 +121,10 @@ function addCardToStorage(entry) {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) throw new Error('Uygulama durumu bulunamadı');
     const state = JSON.parse(raw);
+    if (!state || typeof state !== 'object') throw new Error('Uygulama durumu okunamadı');
     if (!Array.isArray(state.decks)) state.decks = [];
     if (!Array.isArray(state.cards)) state.cards = [];
+    // Mevcut kartlara dokunmadan yalnızca yeni kartı ekle (state.cards korunur).
 
     let deck = state.decks.find((d) => d.name === DECK_NAME);
     if (!deck) {
