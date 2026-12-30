@@ -72,13 +72,13 @@ function initDictUI() {
   fab.style.cssText = [
     'position:fixed',
     'right:16px',
-    'bottom:16px',
+    'bottom:84px',
     'z-index:990',
     'padding:10px 16px',
     'border-radius:999px',
-    'border:1px solid rgba(128,128,128,0.35)',
-    'background:var(--surface, #1e293b)',
-    'color:var(--text, #f8fafc)',
+    'border:1px solid rgba(255,255,255,0.28)',
+    'background:#d9532f',
+    'color:#ffffff',
     'font:600 14px/1 system-ui,sans-serif',
     'box-shadow:0 6px 20px rgba(0,0,0,0.22)',
     'cursor:pointer',
@@ -100,13 +100,26 @@ function initDictUI() {
   ].join(';');
 
   overlay.innerHTML = `
-    <div style="width:100%;max-width:560px;background:var(--surface,#fff);color:var(--text,#0f172a);border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+    <style>
+      #dictOverlay .dict-card { background: var(--surface, #fffdf8); color: var(--ink, #1f2a25); border: 1px solid var(--line-strong, rgba(31,42,37,0.2)); }
+      #dictOverlay .dict-input { background: var(--surface-2, #ede8dc); color: var(--ink, #1f2a25); border: 1px solid var(--line-strong, rgba(31,42,37,0.2)); }
+      #dictOverlay .dict-input::placeholder { color: var(--muted, #6f7b75); opacity: 1; }
+      #dictOverlay .dict-item { background: var(--surface, #fffdf8); color: var(--ink, #1f2a25); border: 1px solid var(--line-strong, rgba(31,42,37,0.2)); }
+      #dictOverlay .dict-item:hover { background: var(--surface-2, #ede8dc); }
+      #dictOverlay .dict-item-sub { color: var(--ink-soft, #47554f); }
+      #dictOverlay .dict-detail { border: 1px solid var(--line-strong, rgba(31,42,37,0.2)); background: var(--surface, #fffdf8); }
+      #dictOverlay .dict-tag { background: var(--surface-2, #ede8dc); color: var(--ink-soft, #47554f); }
+      #dictOverlay .dict-back { color: var(--accent, #c1452b); }
+      #dictOverlay .dict-en { color: var(--ink-soft, #47554f); }
+      #dictOverlay .dict-empty { color: var(--ink-soft, #47554f); }
+    </style>
+    <div class="dict-card" style="width:100%;max-width:560px;border-radius:16px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
         <strong style="font-size:16px;">Oikeeta suomee (5.777 madde)</strong>
         <button id="dictCloseBtn" type="button" style="border:none;background:transparent;color:inherit;font-size:20px;cursor:pointer;">✕</button>
       </div>
-      <input id="dictSearchInput" type="search" placeholder="Fince veya İngilizce ara (ör. ajaa, aasi, pause)..." autocomplete="off"
-        style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(128,128,128,0.4);background:transparent;color:inherit;font-size:15px;margin-bottom:12px;">
+      <input id="dictSearchInput" class="dict-input" type="search" placeholder="Fince veya İngilizce ara (ör. ajaa, aasi, pause)..." autocomplete="off"
+        style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;font-size:15px;margin-bottom:12px;">
       <div id="dictResults" style="max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
     </div>
   `;
@@ -141,16 +154,16 @@ function initDictUI() {
       }
       const hits = await searchDictionary(q, 25);
       if (!hits.length) {
-        resultsEl.innerHTML = '<div style="opacity:0.7;padding:8px;">Sonuç bulunamadı.</div>';
+        resultsEl.innerHTML = '<div class="dict-empty" style="padding:8px;">Sonuç bulunamadı.</div>';
         return;
       }
       resultsEl.innerHTML = hits
         .map(
           (item) => `
-          <button type="button" data-id="${escapeHTML(item.id)}" data-letter="${escapeHTML(item.l)}"
-            style="text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(128,128,128,0.25);background:transparent;color:inherit;cursor:pointer;">
+          <button type="button" class="dict-item" data-id="${escapeHTML(item.id)}" data-letter="${escapeHTML(item.l)}"
+            style="text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;">
             <div style="font-weight:700;">${escapeHTML(item.h)}</div>
-            <div style="font-size:13px;opacity:0.75;">${escapeHTML(item.en || '')}</div>
+            <div class="dict-item-sub" style="font-size:13px;">${escapeHTML(item.en || '')}</div>
           </button>`
         )
         .join('');
@@ -164,21 +177,21 @@ function initDictUI() {
     if (!entry) return;
     const s0 = entry.senses?.[0] || {};
     const examples = (s0.examples || []).map((ex) => `<li style="margin:4px 0;">${escapeHTML(ex)}</li>`).join('');
-    const tags = (entry.tags || []).map((t) => `<span style="font-size:11px;padding:2px 6px;border-radius:6px;background:rgba(128,128,128,0.2);">${escapeHTML(t)}</span>`).join(' ');
+    const tags = (entry.tags || []).map((t) => `<span class="dict-tag" style="font-size:11px;padding:2px 6px;border-radius:6px;">${escapeHTML(t)}</span>`).join(' ');
 
     resultsEl.innerHTML = `
-      <div style="padding:12px;border-radius:12px;border:1px solid rgba(128,128,128,0.3);">
+      <div class="dict-detail" style="padding:12px;border-radius:12px;">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <div>
             <h3 style="margin:0;font-size:18px;">${escapeHTML(entry.headword)}</h3>
             <div style="margin-top:4px;">${tags}</div>
           </div>
-          <button id="dictAddDeckBtn" type="button" style="padding:8px 12px;border-radius:8px;border:none;background:#2563eb;color:#fff;font-weight:600;cursor:pointer;">+ Desteğe Ekle</button>
+          <button id="dictAddDeckBtn" type="button" style="padding:8px 12px;border-radius:8px;border:none;background:var(--btn-accent-bg, #c84a2f);color:var(--btn-accent-ink, #fff8f4);font-weight:600;cursor:pointer;">+ Desteğe Ekle</button>
         </div>
         <p style="margin:10px 0 6px;">${escapeHTML(s0.fi_explanation || '')}</p>
-        ${s0.en_translation ? `<div style="font-size:13px;opacity:0.8;margin-bottom:8px;"><strong>EN:</strong> ${escapeHTML(s0.en_translation)}</div>` : ''}
-        ${examples ? `<ul style="margin:6px 0 0 18px;padding:0;font-size:13px;opacity:0.9;">${examples}</ul>` : ''}
-        <button id="dictBackBtn" type="button" style="margin-top:12px;border:none;background:transparent;color:#3b82f6;cursor:pointer;padding:0;">← Sonuçlara dön</button>
+        ${s0.en_translation ? `<div class="dict-en" style="font-size:13px;margin-bottom:8px;"><strong>EN:</strong> ${escapeHTML(s0.en_translation)}</div>` : ''}
+        ${examples ? `<ul style="margin:6px 0 0 18px;padding:0;font-size:13px;">${examples}</ul>` : ''}
+        <button id="dictBackBtn" type="button" class="dict-back" style="margin-top:12px;border:none;background:transparent;cursor:pointer;padding:0;font-weight:600;">← Sonuçlara dön</button>
       </div>
     `;
 
